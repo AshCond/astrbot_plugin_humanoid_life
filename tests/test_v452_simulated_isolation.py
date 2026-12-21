@@ -1,4 +1,4 @@
-"""v4.5.1：ASO 模拟触发不进入市场版的真实用户账本。"""
+"""v4.5.2：ASO 模拟触发不进入市场版的真实用户账本。"""
 from __future__ import annotations
 
 import asyncio
