@@ -158,7 +158,13 @@ class SomaService:
         self._schedule = schedule_provider
         self._weather = weather_provider
         self._time = time_source
-        self._random = random.random
+        self._random = random.Random(
+            str(
+                getattr(scope, "persona_id", "")
+                or getattr(scope, "role_id", "")
+                or "humanoid"
+            )
+        ).random
         # 上一次落盘的快照：只有它变了才 mark_dirty，否则 60 秒一次的 tick 会把
         # 状态文件写成常驻磁盘写入。
         self._persisted: dict[str, Any] | None = None
@@ -168,8 +174,49 @@ class SomaService:
         # 新角色当场定下计时基准。不能等第一次 advance 才写：那时「现在」已经往前走了，
         # 启动后第一次补算会被当成零时长，把开机期间真正该补的那段体感全弄丢。
         self._ensure_data()
+        self._seed_initial()
         self.data.setdefault("last_tick", _rounded(self._time()))
         self._persist_if_changed()
+
+    def _seed_initial(self) -> None:
+        """按人格 id 给身体初值错开，避免同设备多角色同一条曲线。"""
+        try:
+            seed_version = int(self.data.get("body_seed_v", 0) or 0)
+        except (TypeError, ValueError):
+            seed_version = 0
+        if seed_version >= 2:
+            return
+        rid = str(
+            getattr(self._scope, "persona_id", "")
+            or getattr(self._scope, "role_id", "")
+            or ""
+        )
+        if not rid:
+            return
+        try:
+            import hashlib
+            digest = hashlib.blake2b(rid.encode("utf-8"), digest_size=8).digest()
+            h = int.from_bytes(digest, "big")
+        except Exception:
+            return
+        defaults = {
+            "sleep_pressure": max(0.0, 20.0 + ((h >> 0) % 21) - 10),
+            "hunger": max(0.0, 6.0 + ((h >> 8) % 17) - 8),
+            "arousal": max(0.0, 50.0 + ((h >> 16) % 17) - 8),
+            "social_desire": max(0.0, 10.0 + ((h >> 24) % 17) - 8),
+            "discomfort": max(0.0, 4.0 + ((h >> 32) % 13) - 6),
+            "sleep_debt": 0.0,
+        }
+        for key, value in defaults.items():
+            if key not in self.data:
+                self.data[key] = value
+            elif seed_version == 1 and key != "sleep_debt":
+                try:
+                    current = float(self.data.get(key, value) or 0.0)
+                except (TypeError, ValueError):
+                    current = float(value)
+                self.data[key] = _clamp(current + (((h >> 40) % 9) - 4))
+        self.data["body_seed_v"] = 2
 
     # ------------------------------------------------------------------
     # 存储

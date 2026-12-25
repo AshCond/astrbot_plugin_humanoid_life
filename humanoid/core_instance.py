@@ -8,7 +8,7 @@ import re
 import time
 from typing import Any, Mapping, Optional
 
-from .state import seed_cycle_day
+from .state import persona_seed_key, seed_cycle_day
 from . import psyche as _psyche
 from . import __version__
 from . import decision as _decision
@@ -203,6 +203,11 @@ class HumanoidCoreInstance:
         persona_source=None,
     ):
         self.role_id = role_id
+        self.persona_id = (
+            str(role_id)[len("persona-id:"):]
+            if str(role_id).startswith("persona-id:")
+            else ""
+        )
         self.version = __version__
         self._state_store = state_store
         self._config_provider = config_provider
@@ -236,7 +241,11 @@ class HumanoidCoreInstance:
         if self._scope.get_self("current_cycle_day") is None:
             cfg = self.config
             self._scope.update_self(
-                current_cycle_day=seed_cycle_day(self.clock.today_str(), max(1, int(cfg.cycle_length))),
+                current_cycle_day=seed_cycle_day(
+                    self.clock.today_str(),
+                    max(1, int(cfg.cycle_length)),
+                    persona_seed_key(str(self.role_id or "")),
+                ),
                 last_cycle_update=self.clock.today_str(),
             )
 
