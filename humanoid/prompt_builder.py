@@ -913,10 +913,29 @@ class PromptBuilder:
                 _new_line = _mind.emotion_line(user_id, self._core.now_epoch())
             except Exception:
                 _new_line = ""
-            return bracket(_new_line) if _new_line else ""
+            if not _new_line:
+                # 心智层没有新情绪时保持旧行为：不凭空补普通候选；
+                # 但低好感态度仍要兜底（用户要求好感 5 时能看出厌恶）。
+                try:
+                    _low = self._emotion.absolute_attitude(
+                        self._core.mood.profile(user_id) or {}, 0
+                    )
+                except Exception:
+                    _low = ""
+                return bracket(_low) if _low else ""
+            text = _new_line
+        # 低好感的态度不能被心智层的「欣喜/期待」盖掉；绝对低好感时以关系态度为准。
+        try:
+            _prof = self._core.mood.profile(user_id) or {}
+            _low = self._emotion.absolute_attitude(_prof, 0)
+            if _low:
+                text = _low
+                kind = "attitude"
+        except Exception:
+            pass
         # 冷静期那句是会过期的状态（cool_until 到点就消失），不能按「逐字重复」压掉；
         # 只有普通情绪句才做去重。
-        if kind != "cooling" and self._emotion_repeated(user_id, text):
+        if kind not in ("cooling", "attitude") and self._emotion_repeated(user_id, text):
             return ""
         return bracket(text)
 
