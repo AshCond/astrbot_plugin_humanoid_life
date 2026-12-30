@@ -23,6 +23,8 @@
 - **理由**：文件名直接包含原始 `role_id` 的哈希，任何两个不同 `role_id` 都不会再落到同一个文件；文件内记录 `role_id` 并在读取时校验，后续即使文件被手工复制也不会串读。旧文件迁移只接受未经有损清洗的 `role_id`，因为中文 persona 的旧共享文件无法可靠拆回各角色，宁可让它们从干净的新文件开始，也不把已经混入的内容读回来；已有 `state.json`、experience 与 psyche 里记录下来的旧回复不做清洗。
 - **版本**：4.5.6 → 4.5.7。
 - **测试**：完整 `pytest tests -q -p no:randomly` —— **RAN 3280 / PASS 3279 / FAIL 0 / ERR 0 / skipped 1（5463 subtests passed，260.71 秒）**；新增 `tests/test_v457_role_file_isolation.py` 7 条。
+- **Logo 升级（同版本）**：`logo.png` 替换为新的绿发猫耳角色图标（雪花背景，510×510）；版本保持 4.5.7 不变，功能代码未改。
+- **验证**：仅替换图标与更新记录；完整 `pytest tests -q -p no:randomly` 通过（RAN 3280 / PASS 3279 / FAIL 0 / ERR 0 / skipped 1，5463 subtests passed）。
 
 ## v4.5.6 — 低好感态度表达（2026-12-28）
 
