@@ -50,6 +50,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
+from .llm import PURPOSE_PSYCHE
+
 # 心理层自己的常量——不进 config（保持增强的最小面），想调就是改这里。
 JOURNAL_FILE = "psyche_journal.jsonl"
 STATE_FILE = "psyche_state.json"
@@ -797,7 +799,7 @@ class PsycheWriter:
                 timeout=float(self._cfg("psyche_llm_timeout_seconds",
                                         self._cfg("schedule_llm_timeout_seconds", 30))),
                 attempts_per_provider=1,
-                purpose="日程生成",  # 复用日程保留额度，不挤占聊天预算、不改 llm.py 核心
+                purpose=PURPOSE_PSYCHE,
                 role_label=str(getattr(self.store, "role_id", "") or ""),
             )
         except Exception as exc:
